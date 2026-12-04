@@ -80,36 +80,52 @@ class MonAnCaloItem {
 typedef FoodCalorieItem = MonAnCaloItem;
 
 class BanGhiBmi {
+  final String? key;
+  final String? id;
   final double bmi;
   final String status;
   final double heightCm;
   final double weightKg;
+  final int age;
   final String timestamp;
 
+  String get category => status;
+
   BanGhiBmi({
+    this.key,
+    this.id,
     required this.bmi,
-    required this.status,
+    String? status,
+    String? category,
     required this.heightCm,
     required this.weightKg,
+    int? age,
     required this.timestamp,
-  });
+  })  : status = status ?? category ?? '',
+        age = age ?? 21;
 
   Map<String, dynamic> toMap() {
     return {
       'bmi': bmi,
       'status': status,
+      'category': category,
       'heightCm': heightCm,
       'weightKg': weightKg,
+      'age': age,
       'timestamp': timestamp,
     };
   }
 
-  factory BanGhiBmi.fromMap(Map<String, dynamic> map) {
+  factory BanGhiBmi.fromMap(Map<String, dynamic> map, {String? key}) {
+    final k = key ?? map['id']?.toString() ?? map['key']?.toString();
     return BanGhiBmi(
+      key: k,
+      id: k,
       bmi: (map['bmi'] as num?)?.toDouble() ?? 0.0,
-      status: map['status']?.toString() ?? '',
+      status: map['status']?.toString() ?? map['category']?.toString() ?? '',
       heightCm: (map['heightCm'] as num?)?.toDouble() ?? 0.0,
       weightKg: (map['weightKg'] as num?)?.toDouble() ?? 0.0,
+      age: (map['age'] as num?)?.toInt() ?? 21,
       timestamp: map['timestamp']?.toString() ?? '',
     );
   }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/giao_dien_provider.dart';
+import '../services/dich_vu_xac_thuc.dart';
 import 'man_hinh_bmi.dart';
 import 'man_hinh_nhat_ky_tap.dart';
 import 'man_hinh_dong_ho.dart';
@@ -12,9 +13,6 @@ class ManHinhChinh extends StatefulWidget {
   @override
   State<ManHinhChinh> createState() => _ManHinhChinhState();
 }
-
-// Tên tương thích cũ
-typedef MainScreen = ManHinhChinh;
 
 class _ManHinhChinhState extends State<ManHinhChinh> {
   int _selectedIndex = 0;
@@ -28,10 +26,38 @@ class _ManHinhChinhState extends State<ManHinhChinh> {
 
   final List<String> _titles = const [
     'Chỉ Số BMI & Sức Khỏe',
-    'Nhật Ký Tập Luyện',
+    'Nhật Ký Tập Luyện (SQLite)',
     'Đồng Hồ Nghỉ Hiệp Tập',
     'Tra Cứu Calo Món Ăn',
   ];
+
+  void _xacNhanDangXuat() {
+    final email = DichVuXacThuc.instance.nguoiDungHienTai?.email ?? '';
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Xác nhận đăng xuất'),
+        content: Text('Bạn có muốn đăng xuất khỏi tài khoản $email?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Hủy'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.redAccent,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () async {
+              Navigator.pop(ctx);
+              await DichVuXacThuc.instance.dangXuat();
+            },
+            child: const Text('Đăng xuất'),
+          ),
+        ],
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -47,6 +73,11 @@ class _ManHinhChinhState extends State<ManHinhChinh> {
               themeProv.isDarkMode ? Icons.light_mode : Icons.dark_mode,
             ),
             onPressed: () => themeProv.toggleTheme(),
+          ),
+          IconButton(
+            tooltip: 'Đăng xuất',
+            icon: const Icon(Icons.logout),
+            onPressed: _xacNhanDangXuat,
           ),
         ],
       ),
@@ -81,3 +112,5 @@ class _ManHinhChinhState extends State<ManHinhChinh> {
     );
   }
 }
+
+typedef MainScreen = ManHinhChinh;
