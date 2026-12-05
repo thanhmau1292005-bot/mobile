@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter_ringtone_player/flutter_ringtone_player.dart';
 
 class ManHinhDongHo extends StatefulWidget {
   const ManHinhDongHo({super.key});
@@ -25,6 +26,13 @@ class _ManHinhDongHoState extends State<ManHinhDongHo> {
         setState(() => _secondsLeft--);
       } else {
         _stopTimer();
+        try {
+          FlutterRingtonePlayer.playNotification(
+            looping: false,
+            volume: 1.0,
+            asAlarm: true,
+          );
+        } catch (_) {}
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(

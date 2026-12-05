@@ -44,6 +44,7 @@ dependencies:
   firebase_database: ^11.3.10
   image_picker: ^1.1.2
   url_launcher: ^6.3.1
+  flutter_ringtone_player: ^3.2.0
 
 dev_dependencies:
   flutter_test:
