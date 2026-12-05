@@ -27,7 +27,7 @@ class _ManHinhDongHoState extends State<ManHinhDongHo> {
       } else {
         _stopTimer();
         try {
-          FlutterRingtonePlayer.playNotification(
+          FlutterRingtonePlayer().playNotification(
             looping: false,
             volume: 1.0,
             asAlarm: true,
