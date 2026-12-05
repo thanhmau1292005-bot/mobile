@@ -28,7 +28,7 @@ class UngDungSucKhoeBmi extends StatelessWidget {
 
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'Sổ Tay Sức Khỏe & BMI',
+      title: 'Sống Khỏe',
       themeMode: themeProvider.themeMode,
       theme: ThemeData(
         useMaterial3: true,

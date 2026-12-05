@@ -1,6 +1,6 @@
 {
-    "name": "android",
-    "short_name": "android",
+    "name": "Sống Khỏe",
+    "short_name": "Sống Khỏe",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

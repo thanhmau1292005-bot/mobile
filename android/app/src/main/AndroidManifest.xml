@@ -4,7 +4,7 @@
     <uses-feature android:name="android.hardware.camera" android:required="false" />
 
     <application
-        android:label="android"
+        android:label="Sống Khỏe"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
