@@ -26,7 +26,7 @@ class _ManHinhChinhState extends State<ManHinhChinh> {
 
   final List<String> _titles = const [
     'Chỉ Số BMI & Sức Khỏe',
-    'Nhật Ký Tập Luyện (SQLite)',
+    'Nhật Ký Tập Luyện',
     'Đồng Hồ Nghỉ Hiệp Tập',
     'Tra Cứu Calo Món Ăn',
   ];
