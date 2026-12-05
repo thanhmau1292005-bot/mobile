@@ -1,5 +1,5 @@
 class BaiTapItem {
-  final int? id;
+  final String? id;
   final String name;
   final int sets;
   final int reps;
@@ -29,14 +29,15 @@ class BaiTapItem {
     return map;
   }
 
-  factory BaiTapItem.fromMap(Map<String, dynamic> map) {
+  factory BaiTapItem.fromMap(Map<String, dynamic> map, {String? key}) {
+    final itemId = key ?? map['id']?.toString();
     return BaiTapItem(
-      id: map['id'] as int?,
-      name: map['name'] as String,
-      sets: map['sets'] as int,
-      reps: map['reps'] as int,
-      calories: map['calories'] as int,
-      createdAt: map['createdAt'] as String,
+      id: itemId,
+      name: map['name']?.toString() ?? '',
+      sets: (map['sets'] as num?)?.toInt() ?? 1,
+      reps: (map['reps'] as num?)?.toInt() ?? 10,
+      calories: (map['calories'] as num?)?.toInt() ?? 100,
+      createdAt: map['createdAt']?.toString() ?? '',
     );
   }
 }
@@ -63,17 +64,31 @@ class MonAnCaloItem {
     required this.image,
   });
 
-  factory MonAnCaloItem.fromJson(Map<String, dynamic> json) {
+  Map<String, dynamic> toMap() {
+    return {
+      'name': name,
+      'caloriesPerServing': caloriesPerServing,
+      'prepTimeMinutes': prepTimeMinutes,
+      'servings': servings,
+      'cuisine': cuisine,
+      'image': image,
+    };
+  }
+
+  factory MonAnCaloItem.fromMap(Map<String, dynamic> map) {
     return MonAnCaloItem(
-      id: (json['id'] as num?)?.toInt() ?? 0,
-      name: json['name']?.toString() ?? 'Món ăn dinh dưỡng',
-      caloriesPerServing: (json['caloriesPerServing'] as num?)?.toInt() ?? 250,
-      prepTimeMinutes: (json['prepTimeMinutes'] as num?)?.toInt() ?? 15,
-      servings: (json['servings'] as num?)?.toInt() ?? 1,
-      cuisine: json['cuisine']?.toString() ?? 'Quốc tế',
-      image: json['image']?.toString() ?? '',
+      id: (map['id'] as num?)?.toInt() ?? 0,
+      name: map['name']?.toString() ?? 'Món ăn dinh dưỡng',
+      caloriesPerServing: (map['caloriesPerServing'] as num?)?.toInt() ?? 250,
+      prepTimeMinutes: (map['prepTimeMinutes'] as num?)?.toInt() ?? 15,
+      servings: (map['servings'] as num?)?.toInt() ?? 1,
+      cuisine: map['cuisine']?.toString() ?? 'Quốc tế',
+      image: map['image']?.toString() ?? '',
     );
   }
+
+  factory MonAnCaloItem.fromJson(Map<String, dynamic> json) =>
+      MonAnCaloItem.fromMap(json);
 }
 
 // Tên tương thích cũ

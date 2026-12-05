@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../models/mo_hinh_tap_luyen.dart';
-import '../services/co_so_du_lieu_helper.dart';
+import '../services/dich_vu_tap_luyen.dart';
 
 class ManHinhNhatKyTap extends StatefulWidget {
   const ManHinhNhatKyTap({super.key});
@@ -13,33 +13,8 @@ class ManHinhNhatKyTap extends StatefulWidget {
 typedef WorkoutScreen = ManHinhNhatKyTap;
 
 class _ManHinhNhatKyTapState extends State<ManHinhNhatKyTap> {
-  List<BaiTapItem> _workouts = [];
-  bool _isLoading = true;
   String _searchText = '';
   final _searchController = TextEditingController();
-
-  @override
-  void initState() {
-    super.initState();
-    _refreshWorkouts();
-  }
-
-  Future<void> _refreshWorkouts() async {
-    setState(() => _isLoading = true);
-    try {
-      final data = await CoSoDuLieuHelper.instance.readAllWorkouts();
-      if (mounted) {
-        setState(() {
-          _workouts = data;
-          _isLoading = false;
-        });
-      }
-    } catch (_) {
-      if (mounted) {
-        setState(() => _isLoading = false);
-      }
-    }
-  }
 
   void _openWorkoutForm({BaiTapItem? existing}) {
     final nameCtrl = TextEditingController(text: existing?.name ?? '');
@@ -69,7 +44,7 @@ class _ManHinhNhatKyTapState extends State<ManHinhNhatKyTap> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  existing == null ? 'Thêm Bài Tập Mới' : 'Cập Nhật Bài Tập',
+                  existing == null ? 'Thêm Bài Tập Mới (Firebase)' : 'Cập Nhật Bài Tập',
                   style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 12),
@@ -156,19 +131,18 @@ class _ManHinhNhatKyTapState extends State<ManHinhNhatKyTap> {
                             DateTime.now().toString().substring(0, 16),
                       );
                       if (existing == null) {
-                        await CoSoDuLieuHelper.instance.createWorkout(item);
+                        await DichVuTapLuyen.instance.themBaiTap(item);
                       } else {
-                        await CoSoDuLieuHelper.instance.updateWorkout(item);
+                        await DichVuTapLuyen.instance.capNhatBaiTap(item);
                       }
                       if (ctx.mounted) Navigator.pop(ctx);
-                      _refreshWorkouts();
                       if (mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
                             content: Text(
                               existing == null
-                                  ? 'Đã thêm bài tập "${item.name}"!'
-                                  : 'Đã cập nhật bài tập "${item.name}"!',
+                                  ? 'Đã lưu bài tập "${item.name}" lên Firebase!'
+                                  : 'Đã cập nhật bài tập "${item.name}" trên Firebase!',
                             ),
                             backgroundColor: const Color(0xFF0F766E),
                           ),
@@ -178,7 +152,7 @@ class _ManHinhNhatKyTapState extends State<ManHinhNhatKyTap> {
                       if (mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
-                            content: Text('Lỗi khi lưu bài tập: $e'),
+                            content: Text('Lỗi khi lưu Firebase: $e'),
                             backgroundColor: Colors.redAccent,
                           ),
                         );
@@ -200,7 +174,7 @@ class _ManHinhNhatKyTapState extends State<ManHinhNhatKyTap> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Xóa bài tập?'),
-        content: Text('Bạn chắc chắn muốn xóa "${item.name}" khỏi nhật ký?'),
+        content: Text('Bạn chắc chắn muốn xóa "${item.name}" khỏi Firebase?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
@@ -213,8 +187,9 @@ class _ManHinhNhatKyTapState extends State<ManHinhNhatKyTap> {
             ),
             onPressed: () async {
               Navigator.pop(ctx);
-              await CoSoDuLieuHelper.instance.deleteWorkout(item.id!);
-              _refreshWorkouts();
+              if (item.id != null) {
+                await DichVuTapLuyen.instance.xoaBaiTap(item.id!);
+              }
             },
             child: const Text('Xóa'),
           ),
@@ -231,13 +206,6 @@ class _ManHinhNhatKyTapState extends State<ManHinhNhatKyTap> {
 
   @override
   Widget build(BuildContext context) {
-    final filtered = _workouts
-        .where((w) => w.name.toLowerCase().contains(_searchText.toLowerCase()))
-        .toList();
-    final totalCalories =
-        filtered.fold<int>(0, (sum, item) => sum + item.calories);
-    final totalSets = filtered.fold<int>(0, (sum, item) => sum + item.sets);
-
     return Scaffold(
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _openWorkoutForm(),
@@ -246,48 +214,72 @@ class _ManHinhNhatKyTapState extends State<ManHinhNhatKyTap> {
         icon: const Icon(Icons.add),
         label: const Text('Thêm Bài Tập'),
       ),
-      body: Column(
-        children: [
-          // Thẻ tổng kết năng lượng đốt cháy
-          Container(
-            margin: const EdgeInsets.all(14),
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [Color(0xFF0F766E), Color(0xFF059669)],
+      body: StreamBuilder<List<BaiTapItem>>(
+        stream: DichVuTapLuyen.instance.langNgheNhatKy(),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (snapshot.hasError) {
+            return Center(
+              child: Text(
+                'Lỗi tải nhật ký từ Firebase:\n${snapshot.error}',
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.red),
               ),
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: [
-                Expanded(child: _statCol('Bài tập', '${filtered.length}')),
-                Expanded(child: _statCol('Tổng hiệp', '$totalSets sets')),
-                Expanded(child: _statCol('Đốt cháy', '$totalCalories kcal')),
-              ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            child: TextField(
-              controller: _searchController,
-              onChanged: (v) => setState(() => _searchText = v),
-              decoration: InputDecoration(
-                hintText: 'Tìm bài tập trong nhật ký...',
-                prefixIcon: const Icon(Icons.search),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
+            );
+          }
+
+          final workouts = snapshot.data ?? [];
+          final filtered = workouts
+              .where((w) =>
+                  w.name.toLowerCase().contains(_searchText.toLowerCase()))
+              .toList();
+          final totalCalories =
+              filtered.fold<int>(0, (sum, item) => sum + item.calories);
+          final totalSets =
+              filtered.fold<int>(0, (sum, item) => sum + item.sets);
+
+          return Column(
+            children: [
+              // Thẻ tổng kết năng lượng đốt cháy
+              Container(
+                margin: const EdgeInsets.all(14),
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFF0F766E), Color(0xFF059669)],
+                  ),
+                  borderRadius: BorderRadius.circular(16),
                 ),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceAround,
+                  children: [
+                    Expanded(child: _statCol('Bài tập', '${filtered.length}')),
+                    Expanded(child: _statCol('Tổng hiệp', '$totalSets sets')),
+                    Expanded(child: _statCol('Đốt cháy', '$totalCalories kcal')),
+                  ],
+                ),
               ),
-            ),
-          ),
-          const SizedBox(height: 8),
-          Expanded(
-            child: _isLoading
-                ? const Center(child: CircularProgressIndicator())
-                : filtered.isEmpty
-                    ? const Center(child: Text('Chưa có bài tập nào phù hợp.'))
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                child: TextField(
+                  controller: _searchController,
+                  onChanged: (v) => setState(() => _searchText = v),
+                  decoration: InputDecoration(
+                    hintText: 'Tìm bài tập trong nhật ký...',
+                    prefixIcon: const Icon(Icons.search),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Expanded(
+                child: filtered.isEmpty
+                    ? const Center(child: Text('Chưa có bài tập nào trên Firebase.'))
                     : ListView.builder(
                         padding: const EdgeInsets.fromLTRB(14, 4, 14, 80),
                         itemCount: filtered.length,
@@ -305,7 +297,8 @@ class _ManHinhNhatKyTapState extends State<ManHinhNhatKyTap> {
                               ),
                               title: Text(
                                 w.name,
-                                style: const TextStyle(fontWeight: FontWeight.bold),
+                                style:
+                                    const TextStyle(fontWeight: FontWeight.bold),
                               ),
                               subtitle: Text(
                                 '${w.sets} hiệp × ${w.reps} lần  •  🔥 ${w.calories} kcal\nNgày: ${w.createdAt}',
@@ -315,11 +308,14 @@ class _ManHinhNhatKyTapState extends State<ManHinhNhatKyTap> {
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   IconButton(
-                                    icon: const Icon(Icons.edit_outlined, color: Colors.blue),
-                                    onPressed: () => _openWorkoutForm(existing: w),
+                                    icon: const Icon(Icons.edit_outlined,
+                                        color: Colors.blue),
+                                    onPressed: () =>
+                                        _openWorkoutForm(existing: w),
                                   ),
                                   IconButton(
-                                    icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
+                                    icon: const Icon(Icons.delete_outline,
+                                        color: Colors.redAccent),
                                     onPressed: () => _confirmDelete(w),
                                   ),
                                 ],
@@ -328,8 +324,10 @@ class _ManHinhNhatKyTapState extends State<ManHinhNhatKyTap> {
                           );
                         },
                       ),
-          ),
-        ],
+              ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -348,7 +346,9 @@ class _ManHinhNhatKyTapState extends State<ManHinhNhatKyTap> {
           ),
         ),
         const SizedBox(height: 4),
-        Text(label, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+        Text(
+            label,
+            style: const TextStyle(color: Colors.white70, fontSize: 12)),
       ],
     );
   }

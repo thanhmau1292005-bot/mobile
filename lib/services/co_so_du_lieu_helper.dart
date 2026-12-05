@@ -10,39 +10,34 @@ class CoSoDuLieuHelper {
   static Database? _database;
   bool _useLocalFallback = false;
 
-  final List<BaiTapItem> _localWorkouts = [];
-  int _localNextId = 1;
+  final List<MonAnCaloItem> _localFoods = [];
+  int _localNextFoodId = 990001;
 
   CoSoDuLieuHelper._init() {
-    _initLocalPresets();
+    _initLocalPresetFoods();
   }
 
-  void _initLocalPresets() {
-    final now = DateTime.now().toString().substring(0, 16);
-    _localWorkouts.addAll([
-      BaiTapItem(
-        id: _localNextId++,
-        name: 'Hít đất cơ ngực (Push-ups)',
-        sets: 4,
-        reps: 15,
-        calories: 120,
-        createdAt: now,
+  void _initLocalPresetFoods() {
+    _localFoods.addAll([
+      MonAnCaloItem(
+        id: _localNextFoodId++,
+        name: 'Phở Bò Gia Truyền',
+        caloriesPerServing: 450,
+        prepTimeMinutes: 15,
+        servings: 1,
+        cuisine: 'Việt Nam',
+        image:
+            'https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?w=500',
       ),
-      BaiTapItem(
-        id: _localNextId++,
-        name: 'Gánh đùi mông (Squats)',
-        sets: 4,
-        reps: 20,
-        calories: 180,
-        createdAt: now,
-      ),
-      BaiTapItem(
-        id: _localNextId++,
-        name: 'Chạy bộ đốt mỡ (Cardio)',
-        sets: 1,
-        reps: 30,
-        calories: 250,
-        createdAt: now,
+      MonAnCaloItem(
+        id: _localNextFoodId++,
+        name: 'Cơm Tấm Sườn Bì Chả',
+        caloriesPerServing: 620,
+        prepTimeMinutes: 10,
+        servings: 1,
+        cuisine: 'Việt Nam',
+        image:
+            'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=500',
       ),
     ]);
   }
@@ -51,10 +46,10 @@ class CoSoDuLieuHelper {
     if (_useLocalFallback) return null;
     if (_database != null) return _database;
     try {
-      _database = await _initDB('health_workout_v1.db');
+      _database = await _initDB('health_food_v2.db');
       return _database;
     } catch (e) {
-      debugPrint('Lỗi khởi tạo SQLite, chuyển sang bộ nhớ cục bộ: $e');
+      debugPrint('Lỗi khởi tạo SQLite: $e');
       _useLocalFallback = true;
       return null;
     }
@@ -72,123 +67,92 @@ class CoSoDuLieuHelper {
 
   Future<void> _createDB(Database db, int version) async {
     await db.execute('''
-      CREATE TABLE workouts (
+      CREATE TABLE custom_foods (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         name TEXT NOT NULL,
-        sets INTEGER NOT NULL,
-        reps INTEGER NOT NULL,
-        calories INTEGER NOT NULL,
-        createdAt TEXT NOT NULL
+        caloriesPerServing INTEGER NOT NULL,
+        prepTimeMinutes INTEGER NOT NULL,
+        servings INTEGER NOT NULL,
+        cuisine TEXT NOT NULL,
+        image TEXT NOT NULL
       )
     ''');
 
-    final now = DateTime.now().toString().substring(0, 16);
-    await db.insert('workouts', {
-      'name': 'Hít đất cơ ngực (Push-ups)',
-      'sets': 4,
-      'reps': 15,
-      'calories': 120,
-      'createdAt': now,
+    // Thêm các món mẫu khởi đầu vào SQLite
+    await db.insert('custom_foods', {
+      'name': 'Phở Bò Gia Truyền',
+      'caloriesPerServing': 450,
+      'prepTimeMinutes': 15,
+      'servings': 1,
+      'cuisine': 'Việt Nam',
+      'image':
+          'https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?w=500',
     });
-    await db.insert('workouts', {
-      'name': 'Gánh đùi mông (Squats)',
-      'sets': 4,
-      'reps': 20,
-      'calories': 180,
-      'createdAt': now,
-    });
-    await db.insert('workouts', {
-      'name': 'Chạy bộ đốt mỡ (Cardio)',
-      'sets': 1,
-      'reps': 30,
-      'calories': 250,
-      'createdAt': now,
+    await db.insert('custom_foods', {
+      'name': 'Cơm Tấm Sườn Bì Chả',
+      'caloriesPerServing': 620,
+      'prepTimeMinutes': 10,
+      'servings': 1,
+      'cuisine': 'Việt Nam',
+      'image':
+          'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=500',
     });
   }
 
-  // TẠO BÀI TẬP MỚI
-  Future<int> createWorkout(BaiTapItem item) async {
+  // --- QUẢN LÝ MÓN ĂN TỰ NHẬP BẰNG SQLITE ---
+  Future<int> createCustomFood(MonAnCaloItem item) async {
     try {
       final db = await database;
       if (db != null) {
-        final newId = await db.insert('workouts', item.toMap());
-        return newId;
+        return await db.insert('custom_foods', item.toMap());
       }
     } catch (e) {
-      debugPrint('Lỗi SQLite createWorkout, chuyển sang danh sách bộ nhớ: $e');
+      debugPrint('Lỗi SQLite createCustomFood: $e');
       _useLocalFallback = true;
     }
 
-    final newId = _localNextId++;
-    final newItem = BaiTapItem(
+    final newId = _localNextFoodId++;
+    final newItem = MonAnCaloItem(
       id: newId,
       name: item.name,
-      sets: item.sets,
-      reps: item.reps,
-      calories: item.calories,
-      createdAt: item.createdAt,
+      caloriesPerServing: item.caloriesPerServing,
+      prepTimeMinutes: item.prepTimeMinutes,
+      servings: item.servings,
+      cuisine: item.cuisine,
+      image: item.image,
     );
-    _localWorkouts.insert(0, newItem);
+    _localFoods.insert(0, newItem);
     return newId;
   }
 
-  // ĐỌC DANH SÁCH BÀI TẬP
-  Future<List<BaiTapItem>> readAllWorkouts() async {
+  Future<List<MonAnCaloItem>> readAllCustomFoods() async {
     try {
       final db = await database;
       if (db != null) {
-        final result = await db.query('workouts', orderBy: 'id DESC');
-        return result.map((row) => BaiTapItem.fromMap(row)).toList();
+        final result = await db.query('custom_foods', orderBy: 'id DESC');
+        if (result.isNotEmpty) {
+          return result.map((row) => MonAnCaloItem.fromMap(row)).toList();
+        }
       }
     } catch (e) {
-      debugPrint('Lỗi SQLite readAllWorkouts, chuyển sang danh sách bộ nhớ: $e');
+      debugPrint('Lỗi SQLite readAllCustomFoods: $e');
       _useLocalFallback = true;
     }
-    return List<BaiTapItem>.from(_localWorkouts);
+    return List<MonAnCaloItem>.from(_localFoods);
   }
 
-  // CẬP NHẬT BÀI TẬP
-  Future<int> updateWorkout(BaiTapItem item) async {
-    try {
-      final db = await database;
-      if (db != null && item.id != null) {
-        return await db.update(
-          'workouts',
-          item.toMap(),
-          where: 'id = ?',
-          whereArgs: [item.id],
-        );
-      }
-    } catch (e) {
-      debugPrint('Lỗi SQLite updateWorkout, chuyển sang danh sách bộ nhớ: $e');
-      _useLocalFallback = true;
-    }
-
-    final index = _localWorkouts.indexWhere((w) => w.id == item.id);
-    if (index != -1) {
-      _localWorkouts[index] = item;
-      return 1;
-    }
-    return 0;
-  }
-
-  // XÓA BÀI TẬP
-  Future<int> deleteWorkout(int id) async {
+  Future<int> deleteCustomFood(int id) async {
     try {
       final db = await database;
       if (db != null) {
-        return await db.delete(
-          'workouts',
-          where: 'id = ?',
-          whereArgs: [id],
-        );
+        return await db.delete('custom_foods', where: 'id = ?', whereArgs: [id]);
       }
     } catch (e) {
-      debugPrint('Lỗi SQLite deleteWorkout, chuyển sang danh sách bộ nhớ: $e');
+      debugPrint('Lỗi SQLite deleteCustomFood: $e');
       _useLocalFallback = true;
     }
 
-    _localWorkouts.removeWhere((w) => w.id == id);
+    _localFoods.removeWhere((f) => f.id == id);
     return 1;
   }
 }

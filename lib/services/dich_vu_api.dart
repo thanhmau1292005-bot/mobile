@@ -1,50 +1,32 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../models/mo_hinh_tap_luyen.dart';
+import 'co_so_du_lieu_helper.dart';
 
 class DichVuApi {
   static const String _baseUrl = 'https://dummyjson.com/recipes';
 
-  // Danh sách các món ăn do người dùng tự thêm
-  static final List<MonAnCaloItem> _customUserFoods = [
-    MonAnCaloItem(
-      id: 990001,
-      name: 'Phở Bò Gia Truyền',
-      caloriesPerServing: 450,
-      prepTimeMinutes: 15,
-      servings: 1,
-      cuisine: 'Việt Nam',
-      image: 'https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?w=500',
-    ),
-    MonAnCaloItem(
-      id: 990002,
-      name: 'Cơm Tấm Sườn Bì Chả',
-      caloriesPerServing: 620,
-      prepTimeMinutes: 10,
-      servings: 1,
-      cuisine: 'Việt Nam',
-      image: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=500',
-    ),
-  ];
-
-  // Thêm món ăn mới do người dùng tự nhập
-  static void addCustomFood(MonAnCaloItem item) {
-    _customUserFoods.insert(0, item);
+  // Thêm món ăn mới do người dùng tự nhập vào cơ sở dữ liệu SQLite
+  static Future<void> addCustomFood(MonAnCaloItem item) async {
+    await CoSoDuLieuHelper.instance.createCustomFood(item);
   }
 
-  // Xóa món ăn tự nhập theo ID
-  static bool deleteCustomFood(int id) {
-    final lengthBefore = _customUserFoods.length;
-    _customUserFoods.removeWhere((item) => item.id == id);
-    return _customUserFoods.length < lengthBefore;
+  // Xóa món ăn tự nhập theo ID khỏi SQLite
+  static Future<bool> deleteCustomFood(int id) async {
+    final deletedCount = await CoSoDuLieuHelper.instance.deleteCustomFood(id);
+    return deletedCount > 0;
   }
 
-  // HTTP GET: Truy vấn danh sách món ăn REST API kết hợp món người dùng tự thêm
+  // HTTP GET: Truy vấn danh sách món ăn từ SQLite (món tự thêm) kết hợp REST API
   static Future<List<MonAnCaloItem>> fetchFoodCalories({String query = ''}) async {
     final cleanQuery = query.trim().toLowerCase();
 
-    // Lọc các món người dùng tự nhập theo từ khóa
-    final matchedCustom = _customUserFoods.where((item) {
+    // Lấy các món tự nhập lưu trong cơ sở dữ liệu SQLite
+    final customFoodsFromSqlite =
+        await CoSoDuLieuHelper.instance.readAllCustomFoods();
+
+    // Lọc món trong SQLite theo từ khóa
+    final matchedCustom = customFoodsFromSqlite.where((item) {
       if (cleanQuery.isEmpty) return true;
       return item.name.toLowerCase().contains(cleanQuery) ||
           item.cuisine.toLowerCase().contains(cleanQuery);
@@ -65,14 +47,15 @@ class DichVuApi {
         final Map<String, dynamic> decoded = jsonDecode(response.body);
         final List<dynamic> list = decoded['recipes'] ?? [];
         apiFoods = list
-            .map((item) => MonAnCaloItem.fromJson(Map<String, dynamic>.from(item)))
+            .map((item) =>
+                MonAnCaloItem.fromJson(Map<String, dynamic>.from(item)))
             .toList();
       }
     } catch (_) {
-      // Khi mất mạng hoặc API bị lỗi, vẫn giữ lại các món tự nhập & món ngoại tuyến
+      // Khi mất mạng hoặc API lỗi, vẫn hiển thị đầy đủ món tự thêm từ SQLite
     }
 
-    // Kết hợp món tự nhập lên đầu danh sách + kết quả REST API
+    // Kết hợp món tự thêm trong SQLite lên đầu danh sách + kết quả REST API
     return [...matchedCustom, ...apiFoods];
   }
 

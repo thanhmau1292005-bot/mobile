@@ -305,7 +305,7 @@ class _ManHinhCaloState extends State<ManHinhCalo> {
                           borderRadius: BorderRadius.circular(12),
                         ),
                       ),
-                      onPressed: () {
+                      onPressed: () async {
                         if (!formKey.currentState!.validate()) return;
                         final newItem = MonAnCaloItem(
                           id: DateTime.now().millisecondsSinceEpoch,
@@ -318,8 +318,8 @@ class _ManHinhCaloState extends State<ManHinhCalo> {
                               : cuisineCtrl.text.trim(),
                           image: pickedImagePath ?? '',
                         );
-                        DichVuApi.addCustomFood(newItem);
-                        Navigator.pop(ctx);
+                        await DichVuApi.addCustomFood(newItem);
+                        if (ctx.mounted) Navigator.pop(ctx);
                         _triggerSearch();
                         if (mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
@@ -366,9 +366,9 @@ class _ManHinhCaloState extends State<ManHinhCalo> {
               backgroundColor: Colors.redAccent,
               foregroundColor: Colors.white,
             ),
-            onPressed: () {
+            onPressed: () async {
               Navigator.pop(ctx);
-              DichVuApi.deleteCustomFood(food.id);
+              await DichVuApi.deleteCustomFood(food.id);
               _triggerSearch();
             },
             child: const Text('Xóa'),
